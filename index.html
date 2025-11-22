@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon_new_192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon_new_192.png" />
+  <link rel="apple-touch-icon" href="icon_new_192.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <title>Мой планировщик</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --bg: #e5ecf5;
+      --bg-soft: #edf2fb;
+      --bg-elevated: #f7f9ff;
+      --text: #111827;
+      --text-soft: #4b5563;
+      --accent: #6366f1;
+      --accent-soft: rgba(99,102,241,0.16);
+      --danger: #f97373;
+      --success: #22c55e;
+      --border-subtle: rgba(15,23,42,0.08);
+      --shadow-soft: 8px 8px 18px rgba(15,23,42,0.18), -6px -6px 16px rgba(255,255,255,0.9);
+      --shadow-inner: inset 4px 4px 8px rgba(15,23,42,0.12), inset -4px -4px 10px rgba(255,255,255,0.9);
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: radial-gradient(circle at top, #ffffff 0, var(--bg) 60%);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 12px 64px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.02em;
+    }
+
+    .menu-btn {
+      border: none;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      padding: 6px 10px;
+      margin-right: 8px;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screens-container {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      border-radius: 24px;
+      background: var(--bg-soft);
+      box-shadow: var(--shadow-soft);
+      padding: 10px 10px 12px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .screen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .screen-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    #dayDatePicker {
+      background: var(--bg-elevated);
+      color: var(--text-soft);
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      padding: 4px 8px;
+      font-size: 12px;
+      box-shadow: var(--shadow-inner);
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #f9fafb;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+    }
+    .primary-btn.full { width: 100%; margin-bottom: 8px; }
+    .primary-btn.small { padding: 6px 10px; font-size: 12px; }
+
+    .ghost-btn {
+      background: var(--bg-elevated);
+      color: var(--text-soft);
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+    }
+    .ghost-btn.small { font-size: 11px; padding: 3px 7px; }
+
+    .tasks-list {
+      background: var(--bg-elevated);
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      padding: 8px 10px;
+      max-height: calc(100vh - 280px);
+      overflow-y: auto;
+      box-shadow: var(--shadow-inner);
+    }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(148,163,184,0.2);
+      font-size: 13px;
+    }
+    .task-row:last-child { border-bottom: none; }
+
+    .task-row.unscheduled { border-left: 3px solid var(--danger); }
+    .task-row.completed { background: rgba(148,163,184,0.25); opacity: .9; }
+
+    .task-main { flex: 1; display: flex; flex-direction: column; }
+    .task-title { font-size: 13px; }
+    .task-meta { font-size: 11px; color: var(--text-soft); }
+    .task-desc { font-size: 11px; color: var(--text-soft); }
+
+    .task-row input[type="checkbox"] { margin-right: 8px; }
+
+    .task-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      margin-left: 6px;
+    }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 16px;
+      cursor: pointer;
+      opacity: .5;
+    }
+
+    .more-btn {
+      border: none;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .importance-select {
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-soft);
+      font-size: 11px;
+      padding: 2px 6px;
+      box-shadow: var(--shadow-inner);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 10px;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--bg-soft);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px 10px;
+      box-shadow: 0 -4px 14px rgba(15,23,42,0.18);
+      border-radius: 18px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      margin: 0 3px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 12px;
+      padding: 6px 4px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin: 6px 0 4px;
+    }
+
+    .chart-wrapper {
+      background: var(--bg-elevated);
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      padding: 6px;
+      box-shadow: var(--shadow-inner);
+    }
+
+    .week-calendar {
+      background: var(--bg-elevated);
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      padding: 6px 8px 8px;
+      margin-bottom: 8px;
+      box-shadow: var(--shadow-inner);
+    }
+
+    .week-days-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .week-day-label { flex:1; text-align:center; color:var(--text-soft); }
+
+    .week-body { display:grid; grid-template-columns:40px 1fr; gap:4px; }
+
+    .week-times {
+      font-size: 9px;
+      color: var(--text-soft);
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      padding:4px 0;
+    }
+
+    .week-times div { text-align:right; padding-right:2px; }
+
+    .week-grid {
+      position: relative;
+      height: 300px;
+      display:grid;
+      grid-template-columns:repeat(7,1fr);
+      gap:2px;
+    }
+
+    .week-column {
+      position:relative;
+      border-left:1px solid rgba(148,163,184,0.25);
+      border-right:1px solid rgba(148,163,184,0.25);
+    }
+
+    .week-task-block {
+      position:absolute;
+      left:10%;
+      width:80%;
+      border-radius:10px;
+      padding:2px 4px;
+      font-size:10px;
+      overflow:hidden;
+      color:#111827;
+      box-shadow:4px 4px 10px rgba(15,23,42,0.2), -3px -3px 8px rgba(255,255,255,0.8);
+    }
+
+    .week-task-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .modal-backdrop {
+      position:fixed;
+      inset:0;
+      background:rgba(15,23,42,0.4);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:20;
+    }
+    .modal-backdrop.active { display:flex; }
+
+    .modal {
+      background:var(--bg-elevated);
+      border-radius:20px;
+      border:1px solid var(--border-subtle);
+      padding:16px 14px 12px;
+      max-width:420px;
+      width:92%;
+      max-height:80vh;
+      overflow-y:auto;
+      box-shadow:var(--shadow-soft);
+      font-size:13px;
+    }
+
+    .field { margin-bottom:10px; }
+    .field-label {
+      display:flex;
+      align-items:center;
+      gap:6px;
+      font-size:12px;
+      color:var(--text-soft);
+      margin-bottom:4px;
+    }
+    .field-icon {
+      width:18px; height:18px;
+      border-radius:999px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      background:var(--bg-soft);
+      box-shadow:var(--shadow-inner);
+      font-size:11px;
+    }
+    .field-input {
+      width:100%;
+      border-radius:999px;
+      border:1px solid var(--border-subtle);
+      padding:7px 10px;
+      font-size:13px;
+      background:var(--bg-elevated);
+      color:var(--text);
+      box-shadow:var(--shadow-inner);
+      outline:none;
+    }
+    textarea.field-input {
+      border-radius:14px;
+      resize:vertical;
+    }
+    .time-row { display:flex; align-items:center; gap:4px; }
+    .time-separator { font-size:14px; color:var(--text-soft); padding:0 2px; }
+
+    .modal-buttons {
+      display:flex;
+      justify-content:flex-end;
+      gap:8px;
+      margin-top:6px;
+    }
+
+    .group-rings {
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:8px;
+    }
+    .group-ring {
+      position:relative;
+      width:90px;
+      height:90px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+    }
+    .group-ring canvas {
+      width:80px !important;
+      height:80px !important;
+    }
+    .group-ring-center {
+      position:absolute;
+      top:34px;
+      left:50%;
+      transform:translateX(-50%);
+      font-size:12px;
+      font-weight:600;
+    }
+    .group-ring-label {
+      margin-top:4px;
+      font-size:11px;
+      text-align:center;
+      color:var(--text-soft);
+    }
+
+    .instruction-nav {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-top:6px;
+      font-size:12px;
+      color:var(--text-soft);
+    }
+
+    .filter-row {
+      display:flex;
+      gap:6px;
+      margin-bottom:6px;
+      align-items:center;
+    }
+    .filter-row input.field-input {
+      flex:1;
+    }
+    .filter-row select.field-input {
+      max-width:160px;
+    }
+
+    /* Месяц */
+
+    .month-calendar {
+      background: var(--bg-elevated);
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      padding: 8px 10px 10px;
+      box-shadow: var(--shadow-inner);
+      margin-bottom: 6px;
+    }
+
+    .month-weekdays-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .month-day {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+    }
+
+    .month-day-inner {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.2s ease;
+    }
+
+    .month-day-inner:hover {
+      transform: translateY(-1px);
+      box-shadow: 4px 4px 8px rgba(15,23,42,0.15), -3px -3px 6px rgba(255,255,255,0.8);
+    }
+
+    .month-day-outside .month-day-inner {
+      opacity: 0.45;
+    }
+
+    .month-day-none .month-day-inner {
+      background: rgba(148,163,184,0.18);
+      color: var(--text-soft);
+    }
+
+    .month-day-notstarted .month-day-inner {
+      background: rgba(248,113,113,0.9);
+      color: #111827;
+    }
+
+    .month-day-inprogress .month-day-inner {
+      background: rgba(250,204,21,0.9);
+      color: #111827;
+    }
+
+    .month-day-done .month-day-inner {
+      background: rgba(74,222,128,0.9);
+      color: #111827;
+    }
+
+    .month-day-selected .month-day-inner {
+      border-color: rgba(15,23,42,0.75);
+    }
+
+    .month-legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 11px;
+      color: var(--text-soft);
+      padding: 2px 4px 0;
+    }
+
+    .month-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .month-legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148,163,184,0.7);
+    }
+    .month-legend-dot.notstarted {
+      background: rgba(248,113,113,0.9);
+    }
+    .month-legend-dot.inprogress {
+      background: rgba(250,204,21,0.9);
+    }
+    .month-legend-dot.done {
+      background: rgba(74,222,128,0.9);
+    }
+      
+    @media (min-width: 768px) {
+      body {
+        display: flex;
+        justify-content: center;
+        background: radial-gradient(circle at top, #ffffff 0, var(--bg) 40%);
+      }
+      .app { 
+        max-width: 1200px; 
+        width: 100%;
+        padding: 28px 32px 64px;
+      }
+      .app-header h1 { font-size: 28px; }
+      .screens-container { padding: 20px 20px 24px; }
+      .tasks-list { max-height: calc(100vh - 360px); }
+      .bottom-nav {
+        position: sticky; 
+        bottom: 0; 
+        max-width: 1200px;
+        padding: 12px 16px 18px; 
+        margin-top: 20px;
+      }
+      .nav-btn { font-size: 14px; padding: 10px 8px; }
+    }
+
+</style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <h1 id="appTitle">Мой планировщик</h1>
+    </header>
+
+    <main class="screens-container">
+      <section class="screen active" id="screen-day">
+        <div class="screen-header">
+          <h2 id="dayTitle">Сегодня</h2>
+          <input type="date" id="dayDatePicker" />
+        </div>
+        <button class="primary-btn full" id="addTaskTodayBtn">+ Добавить задачу</button>
+        <div id="todayTasksList" class="tasks-list"></div>
+        <div class="chart-header">
+          <span id="dayProgressLabel">Прогресс дня</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="dayChart" height="170"></canvas>
+        </div>
+        <div class="chart-header">
+          <span id="dayGroupsLabel">Группы за день</span>
+        </div>
+        <div id="groupRingsContainer" class="group-rings"></div>
+      </section>
+
+      <section class="screen" id="screen-week">
+        <div class="screen-header">
+          <h2 id="weekTitle">Неделя</h2>
+          <div class="week-header-controls">
+            <button class="ghost-btn small" id="prevWeekBtn">⟵</button>
+            <span id="weekLabel"></span>
+            <button class="ghost-btn small" id="nextWeekBtn">⟶</button>
+          </div>
+        </div>
+        <div class="week-calendar">
+          <div class="week-days-row" id="weekDaysRow"></div>
+          <div class="week-body">
+            <div class="week-times" id="weekTimes"></div>
+            <div class="week-grid" id="weekGrid"></div>
+          </div>
+        </div>
+        <div class="chart-header">
+          <span id="weekProgressLabel">Прогресс недели</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="weekChart" height="170"></canvas>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-inbox">
+        <div class="screen-header">
+          <h2 id="inboxTitle">Входящие</h2>
+          <button class="primary-btn small" id="addInboxTaskBtn">+ Задача</button>
+        </div>
+        <div class="filter-row">
+          <input id="inboxSearchInput" class="field-input" type="text" placeholder="Поиск по названию или группе" />
+          <select id="inboxSortSelect" class="field-input">
+            <option value="deadlineAsc">По дедлайну: сначала ближайшие</option>
+            <option value="deadlineDesc">По дедлайну: сначала поздние</option>
+          </select>
+        </div>
+        <div id="inboxList" class="tasks-list"></div>
+      </section>
+
+      <section class="screen" id="screen-month">
+        <div class="screen-header">
+          <h2 id="monthTitle">Месяц</h2>
+          <div class="week-header-controls">
+            <button class="ghost-btn small" id="prevMonthBtn">⟵</button>
+            <span id="monthLabel"></span>
+            <button class="ghost-btn small" id="nextMonthBtn">⟶</button>
+          </div>
+        </div>
+        <p id="monthInfoText" style="font-size:12px;color:var(--text-soft);margin:4px 0 6px;">
+          Цвет дня показывает прогресс выполнения задач.
+        </p>
+        <div class="month-calendar">
+          <div class="month-weekdays-row" id="monthWeekdaysRow"></div>
+          <div class="month-grid" id="monthGrid"></div>
+        </div>
+        <div class="month-legend">
+          <span class="month-legend-item">
+            <span class="month-legend-dot"></span>
+            <span id="legendNoneText">нет задач</span>
+          </span>
+          <span class="month-legend-item">
+            <span class="month-legend-dot notstarted"></span>
+            <span id="legendNotStartedText">есть, не выполнены</span>
+          </span>
+          <span class="month-legend-item">
+            <span class="month-legend-dot inprogress"></span>
+            <span id="legendInProgressText">выполняются</span>
+          </span>
+          <span class="month-legend-item">
+            <span class="month-legend-dot done"></span>
+            <span id="legendDoneText">выполнено</span>
+          </span>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-priority">
+        <div class="screen-header">
+          <h2 id="priorityTitle">Задачи</h2>
+          <select id="prioritySortSelect" class="field-input" style="max-width:190px;">
+            <option value="importance">По важности</option>
+            <option value="time">По времени</option>
+            <option value="duration">По длительности</option>
+            <option value="title">По названию</option>
+            <option value="group">По группе</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <input id="prioritySearchInput" class="field-input" type="text" placeholder="Поиск по названию или группе" />
+        </div>
+        <div id="priorityList" class="tasks-list"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-screen="day" id="navDay">День</button>
+      <button class="nav-btn" data-screen="week" id="navWeek">Неделя</button>
+      <button class="nav-btn" data-screen="inbox" id="navInbox">Входящие</button>
+      <button class="nav-btn" data-screen="month" id="navMonth">Месяц</button>
+      <button class="nav-btn" data-screen="priority" id="navPriority">Список</button>
+    </nav>
+
+    <!-- Модалка редактирования задачи -->
+    <div class="modal-backdrop" id="editModalBackdrop">
+      <div class="modal">
+        <h3 id="editModalTitle">Новая задача</h3>
+        <div class="field">
+          <label class="field-label">
+            <span class="field-icon">📝</span><span data-i18n="fieldTitle">Название задачи</span>
+          </label>
+          <input id="taskTitleInput" class="field-input" type="text" />
+        </div>
+        <div class="field">
+          <label class="field-label">
+            <span class="field-icon">📄</span><span data-i18n="fieldDesc">Описание</span>
+          </label>
+          <textarea id="taskDescInput" class="field-input" rows="3"></textarea>
+        </div>
+        <div class="field" id="deadlineField">
+          <label class="field-label">
+            <span class="field-icon">⏰</span><span data-i18n="fieldDeadline">Дедлайн (для входящих)</span>
+          </label>
+          <input id="taskDeadlineInput" class="field-input" type="date" />
+        </div>
+        <div class="field" id="dateField">
+          <label class="field-label">
+            <span class="field-icon">📅</span><span data-i18n="fieldDate">Дата</span>
+          </label>
+          <input id="taskDateInput" class="field-input" type="date" />
+        </div>
+        <div class="field" id="timeFields">
+          <label class="field-label">
+            <span class="field-icon">🕒</span><span data-i18n="fieldTime">Время</span>
+          </label>
+          <div class="time-row">
+            <input id="taskStartInput" class="field-input" type="time" readonly />
+            <span class="time-separator">–</span>
+            <input id="taskEndInput" class="field-input" type="time" readonly />
+          </div>
+          <div class="time-row">
+            <input id="taskDurationInput" class="field-input" type="number" min="15" step="15" placeholder="Длительность, мин" />
+          </div>
+          <button class="ghost-btn small" id="chooseFreeTimeBtn">Выбрать свободное время</button>
+        </div>
+        <div class="field">
+          <label class="field-label">
+            <span class="field-icon">🧩</span><span data-i18n="fieldGroup">Группа</span>
+          </label>
+          <input id="taskGroupInput" class="field-input" type="text" placeholder="Например: Учёба, Работа..." />
+        </div>
+        <div class="field" id="importanceField">
+          <label class="field-label">
+            <span class="field-icon">⭐</span><span data-i18n="fieldImportance">Важность</span>
+          </label>
+          <select id="taskImportanceInput" class="field-input">
+            <option value="0">Не задана</option>
+            <option value="1">Очень низкая</option>
+            <option value="2">Низкая</option>
+            <option value="3">Средняя</option>
+            <option value="4">Высокая</option>
+            <option value="5">Критическая</option>
+          </select>
+        </div>
+        <div class="modal-buttons">
+          <button class="ghost-btn" id="cancelEditBtn">Отмена</button>
+          <button class="primary-btn" id="saveTaskBtn">Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Меню -->
+    <div class="modal-backdrop" id="menuModalBackdrop">
+      <div class="modal">
+        <h3 id="menuTitle">Меню</h3>
+        <div class="field">
+          <label class="field-label">
+            <span class="field-icon">🎨</span><span id="menuThemeLabel">Тема</span>
+          </label>
+          <div class="time-row">
+            <button class="ghost-btn small" data-theme-btn="light" id="btnThemeLight">Светлая</button>
+            <button class="ghost-btn small" data-theme-btn="dark" id="btnThemeDark">Тёмная</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">
+            <span class="field-icon">🌈</span><span id="menuColorsLabel">Цвета</span>
+          </label>
+          <div class="time-row">
+            <span style="font-size:11px;" id="menuBgLabel">Фон</span>
+            <input type="color" id="colorBgInput" />
+            <span style="font-size:11px;" id="menuAccentLabel">Акцент</span>
+            <input type="color" id="colorAccentInput" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">
+            <span class="field-icon">🌐</span><span id="menuLangLabel">Язык сайта</span>
+          </label>
+          <select id="languageSelect" class="field-input">
+            <option value="ru" id="langOptionRu">Русский</option>
+            <option value="en" id="langOptionEn">English</option>
+          </select>
+        </div>
+        <div class="modal-buttons">
+          <button class="ghost-btn" id="menuInstructionBtn">Инструкция</button>
+          <button class="primary-btn" id="menuCloseBtn">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Информация -->
+    <div class="modal-backdrop" id="infoModalBackdrop">
+      <div class="modal">
+        <h3 id="infoModalTitle">Сообщение</h3>
+        <p id="infoModalText" style="font-size:13px;color:var(--text-soft);margin-top:4px;"></p>
+        <div class="modal-buttons">
+          <button class="primary-btn" id="infoModalOkBtn">Ок</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Подтверждение -->
+    <div class="modal-backdrop" id="confirmModalBackdrop">
+      <div class="modal">
+        <h3 id="confirmModalTitle">Подтверждение</h3>
+        <p id="confirmModalText" style="font-size:13px;color:var(--text-soft);margin-top:4px;"></p>
+        <div class="modal-buttons">
+          <button class="ghost-btn" id="confirmCancelBtn">Отмена</button>
+          <button class="primary-btn" id="confirmOkBtn">Да</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Выбор свободного времени -->
+    <div class="modal-backdrop" id="timePickerModalBackdrop">
+      <div class="modal">
+        <h3 id="timePickerTitle">Свободное время</h3>
+        <p id="timePickerText" style="font-size:13px;color:var(--text-soft);">Выберите интервал, который подходит по длительности задачи.</p>
+        <div id="timePickerList" class="tasks-list" style="max-height:240px;"></div>
+        <div class="modal-buttons">
+          <button class="ghost-btn" id="timePickerCloseBtn">Отмена</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Инструкция -->
+    <div class="modal-backdrop" id="instructionModalBackdrop">
+      <div class="modal">
+        <h3 id="instructionTitle">Как пользоваться планировщиком</h3>
+        <div id="instructionPages"></div>
+        <div class="instruction-nav">
+          <button class="ghost-btn small" id="instructionPrevBtn">◀</button>
+          <span id="instructionPageIndicator">1/3</span>
+          <button class="ghost-btn small" id="instructionNextBtn">▶</button>
+        </div>
+        <div class="modal-buttons">
+          <button class="primary-btn" id="instructionCloseBtn">Понятно</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const STORAGE_KEY = "planner_rewrite_state";
+
+      const translations = {
+        ru: {
+          appTitle: "Мой планировщик",
+          navDay: "День",
+          navWeek: "Неделя",
+          navInbox: "Входящие",
+          navMonth: "Месяц",
+          navPriority: "Список",
+          dayTitle: "Сегодня",
+          weekTitle: "Неделя",
+          inboxTitle: "Входящие",
+          monthTitle: "Месяц",
+          priorityTitle: "Задачи",
+          dayProgress: "Прогресс дня",
+          dayGroups: "Группы за день",
+          weekProgress: "Прогресс недели",
+          monthInfo: "Цвет дня показывает прогресс выполнения задач.",
+          addTaskToday: "+ Добавить задачу",
+          addInboxTask: "+ Задача",
+          sortImportance: "По важности",
+          sortTime: "По времени",
+          sortDuration: "По длительности",
+          sortTitle: "По названию",
+          sortGroup: "По группе",
+
+          inboxSortAsc: "По дедлайну: сначала ближайшие",
+          inboxSortDesc: "По дедлайну: сначала поздние",
+          searchPlaceholder: "Поиск по названию или группе",
+
+          monthLegendNone: "нет задач",
+          monthLegendNotStarted: "есть, не выполнены",
+          monthLegendInProgress: "выполняются",
+          monthLegendDone: "выполнено",
+
+          menuTitle: "Меню",
+          menuThemeLabel: "Тема",
+          menuThemeLight: "Светлая",
+          menuThemeDark: "Тёмная",
+          menuColorsLabel: "Цвета",
+          menuBgLabel: "Фон",
+          menuAccentLabel: "Акцент",
+          menuLangLabel: "Язык сайта",
+          menuInstructionBtn: "Инструкция",
+          menuCloseBtn: "Закрыть",
+          langRu: "Русский",
+          langEn: "English",
+
+          fieldTitle: "Название задачи",
+          fieldDesc: "Описание",
+          fieldDeadline: "Дедлайн (для входящих)",
+          fieldDate: "Дата",
+          fieldTime: "Время",
+          fieldGroup: "Группа",
+          fieldImportance: "Важность",
+          durationPlaceholder: "Длительность, мин",
+          chooseFreeTime: "Выбрать свободное время",
+
+          imp0: "Не задана",
+          imp1: "Очень низкая",
+          imp2: "Низкая",
+          imp3: "Средняя",
+          imp4: "Высокая",
+          imp5: "Критическая",
+
+          btnCancel: "Отмена",
+          btnSave: "Сохранить",
+
+          infoTitle: "Сообщение",
+          infoOk: "Ок",
+
+          confirmTitle: "Подтверждение",
+          confirmDeleteTask: "Удалить задачу?",
+          confirmYes: "Да",
+          confirmCancel: "Отмена",
+
+          freeTimeTitle: "Свободное время",
+          freeTimeText: "Выберите интервал, который подходит по длительности задачи.",
+          freeTimeNoSlots: "Нет свободных интервалов для этой длительности.",
+          freeTimeCancel: "Отмена",
+
+          instructionTitle: "Как пользоваться планировщиком",
+          instructionClose: "Понятно",
+
+          noTasksToday: "На этот день пока нет задач.",
+          noInboxTasks: "Пока нет входящих задач.",
+          noAnyTasks: "Пока нет задач.",
+          inboxNoDeadline: "Без дедлайна",
+
+          listImportancePlaceholder: "Важность",
+
+          weekRangeSeparator: " – ",
+
+          msgEnterTitle: "Введите название задачи",
+          msgTimeConflict: "На это время уже есть задачи. Выберите свободный интервал.",
+
+          newTask: "Новая задача",
+          newInboxTask: "Новая входящая задача",
+          editTask: "Редактирование задачи",
+          editInboxTask: "Редактирование входящей задачи",
+
+          instructionPages: [
+            "<h4>1. Входящие</h4><p>Записывайте все новые задачи во вкладку «Входящие». Можно указать дедлайн и группу (Учёба, Работа, Личное и т.д.). Не думайте сразу о времени — просто выгружайте всё, что нужно сделать.</p>",
+            "<h4>2. Планирование дня</h4><p>Когда планируете день, переносите задачи из «Входящих» во вкладку «День» и выбирайте для них свободные интервалы. Кнопка «Выбрать свободное время» покажет подходящие слоты на основе уже запланированных задач этого дня.</p>",
+            "<h4>3. Аналитика и приоритеты</h4><p>Во вкладке «День» вы видите общий прогресс дня и прогресс по группам в виде кольцевых диаграмм. Во вкладке «Список» можно менять важность задач и сортировать их по важности, времени, длительности, названию или группе. Так вы быстро находите самое важное на сегодня.</p>"
+          ]
+        },
+        en: {
+          appTitle: "My Planner",
+          navDay: "Day",
+          navWeek: "Week",
+          navInbox: "Inbox",
+          navMonth: "Month",
+          navPriority: "List",
+          dayTitle: "Today",
+          weekTitle: "Week",
+          inboxTitle: "Inbox",
+          monthTitle: "Month",
+          priorityTitle: "Tasks",
+          dayProgress: "Day progress",
+          dayGroups: "Groups for today",
+          weekProgress: "Week progress",
+          monthInfo: "Day color shows how many tasks are completed.",
+          addTaskToday: "+ Add task",
+          addInboxTask: "+ Task",
+          sortImportance: "By importance",
+          sortTime: "By time",
+          sortDuration: "By duration",
+          sortTitle: "By title",
+          sortGroup: "By group",
+
+          inboxSortAsc: "By deadline: earliest first",
+          inboxSortDesc: "By deadline: latest first",
+          searchPlaceholder: "Search by title or group",
+
+          monthLegendNone: "no tasks",
+          monthLegendNotStarted: "tasks, none done",
+          monthLegendInProgress: "in progress",
+          monthLegendDone: "all done",
+
+          menuTitle: "Menu",
+          menuThemeLabel: "Theme",
+          menuThemeLight: "Light",
+          menuThemeDark: "Dark",
+          menuColorsLabel: "Colors",
+          menuBgLabel: "Background",
+          menuAccentLabel: "Accent",
+          menuLangLabel: "App language",
+          menuInstructionBtn: "Guide",
+          menuCloseBtn: "Close",
+          langRu: "Russian",
+          langEn: "English",
+
+          fieldTitle: "Task title",
+          fieldDesc: "Description",
+          fieldDeadline: "Deadline (for inbox)",
+          fieldDate: "Date",
+          fieldTime: "Time",
+          fieldGroup: "Group",
+          fieldImportance: "Importance",
+          durationPlaceholder: "Duration, min",
+          chooseFreeTime: "Pick free time",
+
+          imp0: "Not set",
+          imp1: "Very low",
+          imp2: "Low",
+          imp3: "Medium",
+          imp4: "High",
+          imp5: "Critical",
+
+          btnCancel: "Cancel",
+          btnSave: "Save",
+
+          infoTitle: "Message",
+          infoOk: "OK",
+
+          confirmTitle: "Confirmation",
+          confirmDeleteTask: "Delete this task?",
+          confirmYes: "Yes",
+          confirmCancel: "Cancel",
+
+          freeTimeTitle: "Free time",
+          freeTimeText: "Choose a time slot that fits the task duration.",
+          freeTimeNoSlots: "No free time slots for this duration.",
+          freeTimeCancel: "Cancel",
+
+          instructionTitle: "How to use the planner",
+          instructionClose: "Got it",
+
+          noTasksToday: "No tasks for this day yet.",
+          noInboxTasks: "No inbox tasks yet.",
+          noAnyTasks: "No tasks yet.",
+          inboxNoDeadline: "No deadline",
+
+          listImportancePlaceholder: "Importance",
+
+          weekRangeSeparator: " – ",
+
+          msgEnterTitle: "Enter a task title",
+          msgTimeConflict: "This time overlaps with other tasks. Pick another free slot.",
+
+          newTask: "New task",
+          newInboxTask: "New inbox task",
+          editTask: "Edit task",
+          editInboxTask: "Edit inbox task",
+
+          instructionPages: [
+            "<h4>1. Inbox</h4><p>Capture all new tasks in the Inbox tab. Optionally set a deadline and a group (Study, Work, Personal, etc.). Don\u2019t think about time first \u2014 just unload everything you need to do.</p>",
+            "<h4>2. Plan your day</h4><p>When planning the day, move tasks from Inbox to the Day tab and assign them free time slots. The \"Pick free time\" button will show suitable slots based on existing tasks for that day.</p>",
+            "<h4>3. Analytics and priorities</h4><p>In the Day tab you see your overall day progress and per-group progress as ring charts. In the List tab you can change importance and sort tasks by importance, time, duration, title or group to quickly find what matters most.</p>"
+          ]
+        }
+      };
+
+      function t(key){
+        const lang = state.ui.language || "ru";
+        const pack = translations[lang] || translations["ru"];
+        if (pack && key in pack) return pack[key];
+        const fallback = translations["ru"];
+        if (fallback && key in fallback) return fallback[key];
+        return key;
+      }
+
+      let state = {
+        tasks: [],
+        ui: {
+          selectedDate: null,
+          weekStart: null,
+          dayChartType: "pie",
+          theme: "light",
+          language: "ru",
+          colors: { bg: "#e5ecf5", accent: "#6366f1" },
+          prioritySortMode: "importance",
+          groupColors: {},
+          inboxSortMode: "deadlineAsc",
+          inboxSearch: "",
+          prioritySearch: ""
+        }
+      };
+
+      let dayChart = null;
+      let weekChart = null;
+      const screens = ["day","week","inbox","month","priority"];
+      let currentScreen = "day";
+      let editContext = { mode:"day", taskId:null };
+
+      let confirmCallback = null;
+      let currentInstructionPage = 0;
+
+      const centerTextPlugin = {
+        id: "centerText",
+        afterDraw(chart, args, options) {
+          if (!options || !options.text) return;
+          const meta = chart.getDatasetMeta(0);
+          if (!meta || !meta.data || !meta.data.length) return;
+          const ctx = chart.ctx;
+          const x = meta.data[0].x;
+          const y = meta.data[0].y;
+          ctx.save();
+          ctx.font = "600 18px -apple-system, BlinkMacSystemFont, system-ui, sans-serif";
+          const color = getComputedStyle(document.documentElement).getPropertyValue("--text") || "#111827";
+          ctx.fillStyle = color;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(options.text, x, y);
+          ctx.restore();
+        }
+      };
+
+      function uuid(){
+        return "xxxxxx".replace(/x/g,()=>Math.floor(Math.random()*16).toString(16));
+      }
+
+      function todayISO(){
+        const d=new Date(); d.setHours(0,0,0,0);
+        return d.toISOString().slice(0,10);
+      }
+
+      function getWeekStart(dateIso){
+        const d=new Date(dateIso);
+        const day=d.getDay();
+        const diff=(day===0? -6:1)-day;
+        d.setDate(d.getDate()+diff);
+        d.setHours(0,0,0,0);
+        return d.toISOString().slice(0,10);
+      }
+
+      function addDays(iso,n){
+        const d=new Date(iso);
+        d.setDate(d.getDate()+n);
+        return d.toISOString().slice(0,10);
+      }
+
+      function timeToMinutes(str){
+        if (!str) return null;
+        const parts=str.split(":");
+        if (parts.length<2) return null;
+        const h=Number(parts[0]), m=Number(parts[1]);
+        if (Number.isNaN(h)||Number.isNaN(m)) return null;
+        return h*60+m;
+      }
+
+      function minutesToTime(min){
+        const h=Math.floor(min/60);
+        const m=min%60;
+        return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+      }
+
+      function formatDateHuman(iso){
+        if (!iso) return t("inboxNoDeadline");
+        const d=new Date(iso);
+        const days = state.ui.language==="en"
+          ? ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
+          : ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+        const months = state.ui.language==="en"
+          ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+          : ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+        return days[d.getDay()]+" "+d.getDate()+" "+months[d.getMonth()];
+      }
+
+      function formatTimeRange(t){
+        if (!t.start && !t.end) return "";
+        if (t.start && t.end) return t.start+"–"+t.end;
+        return t.start || t.end || "";
+      }
+
+      function importanceLabel(v){
+        if (v===5) return t("imp5");
+        if (v===4) return t("imp4");
+        if (v===3) return t("imp3");
+        if (v===2) return t("imp2");
+        if (v===1) return t("imp1");
+        return t("imp0");
+      }
+
+      function getTaskDurationMinutes(task){
+        const s=timeToMinutes(task.start);
+        const e=timeToMinutes(task.end);
+        if (s==null||e==null) return 0;
+        return Math.max(e-s,0);
+      }
+
+      function isScheduled(task){ return !!task.date; }
+
+      function getGroupColor(name){
+        if (!name) return "#bfdbfe";
+        if (!state.ui.groupColors[name]){
+          let hash=0;
+          for (let i=0;i<name.length;i++){
+            hash=((hash<<5)-hash)+name.charCodeAt(i); hash|=0;
+          }
+          const hue=Math.abs(hash)%360;
+          state.ui.groupColors[name]="hsl("+hue+",70%,70%)";
+        }
+        return state.ui.groupColors[name];
+      }
+
+      function computeBusyIntervals(dateIso, selfId){
+        const list=state.tasks.filter(t=>t.date===dateIso && (t.start||t.end));
+        const res=[];
+        for (const t of list){
+          if (selfId && t.id===selfId) continue;
+          let s=timeToMinutes(t.start);
+          let e=timeToMinutes(t.end);
+          if (s==null && e==null) continue;
+          if (s==null) s=e;
+          if (e==null) e=s;
+          if (e<s){ const tmp=s; s=e; e=tmp; }
+          res.push([s,e]);
+        }
+        res.sort((a,b)=>a[0]-b[0]);
+        return res;
+      }
+
+      function findFreeSlots(dateIso, duration, selfId){
+        if (!duration || duration<=0) duration=60;
+        const startDay=6*60, endDay=24*60;
+        const busy=computeBusyIntervals(dateIso,selfId);
+        let cursor=startDay;
+        const ranges=[];
+        for (const [bs,be] of busy){
+          if (cursor+duration<=bs) ranges.push([cursor,bs]);
+          if (cursor<be) cursor=be;
+        }
+        if (cursor+duration<=endDay) ranges.push([cursor,endDay]);
+        const slots=[];
+        const step=15;
+        for (const [fs,fe] of ranges){
+          for (let s=fs; s+duration<=fe; s+=step){
+            slots.push([s,s+duration]);
+          }
+        }
+        return slots;
+      }
+
+      function saveState(){
+        try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+      }
+
+      function loadState(){
+        try{
+          const raw=localStorage.getItem(STORAGE_KEY);
+          if (raw) state=JSON.parse(raw);
+        }catch(e){}
+        if (!state.ui) state.ui={};
+        if (!state.tasks) state.tasks=[];
+        if (!state.ui.selectedDate) state.ui.selectedDate=todayISO();
+        if (!state.ui.weekStart) state.ui.weekStart=getWeekStart(state.ui.selectedDate);
+        if (!state.ui.theme) state.ui.theme="light";
+        if (!state.ui.colors) state.ui.colors={bg:"#e5ecf5",accent:"#6366f1"};
+        if (!state.ui.language) state.ui.language="ru";
+        if (!state.ui.prioritySortMode) state.ui.prioritySortMode="importance";
+        if (!state.ui.groupColors) state.ui.groupColors={};
+        if (!state.ui.inboxSortMode) state.ui.inboxSortMode="deadlineAsc";
+        if (state.ui.inboxSearch === undefined) state.ui.inboxSearch="";
+        if (state.ui.prioritySearch === undefined) state.ui.prioritySearch="";
+      }
+
+      function applyTheme(){
+        const theme = state.ui.theme || "light";
+        const bg = state.ui.colors.bg || (theme==="dark" ? "#020617" : "#e5ecf5");
+        const accent = state.ui.colors.accent || "#6366f1";
+
+        if (theme==="light"){
+          document.documentElement.style.setProperty("--bg", bg);
+          document.documentElement.style.setProperty("--bg-soft", bg);
+          document.documentElement.style.setProperty("--bg-elevated", "#f7f9ff");
+          document.documentElement.style.setProperty("--text", "#111827");
+          document.documentElement.style.setProperty("--text-soft", "#4b5563");
+          document.documentElement.style.setProperty("--border-subtle", "rgba(15,23,42,0.08)");
+          document.documentElement.style.setProperty("--shadow-soft", "8px 8px 18px rgba(15,23,42,0.18), -6px -6px 16px rgba(255,255,255,0.9)");
+          document.documentElement.style.setProperty("--shadow-inner", "inset 4px 4px 8px rgba(15,23,42,0.12), inset -4px -4px 10px rgba(255,255,255,0.9)");
+        } else {
+          document.documentElement.style.setProperty("--bg", bg);
+          document.documentElement.style.setProperty("--bg-soft", "#020617");
+          document.documentElement.style.setProperty("--bg-elevated", "#0f172a");
+          document.documentElement.style.setProperty("--text", "#e5e7eb");
+          document.documentElement.style.setProperty("--text-soft", "#9ca3af");
+          document.documentElement.style.setProperty("--border-subtle", "rgba(148,163,184,0.4)");
+          document.documentElement.style.setProperty("--shadow-soft", "6px 6px 14px rgba(0,0,0,0.7), -4px -4px 10px rgba(15,23,42,0.9)");
+          document.documentElement.style.setProperty("--shadow-inner", "inset 4px 4px 8px rgba(15,23,42,0.9), inset -4px -4px 10px rgba(15,23,42,0.8)");
+        }
+        document.documentElement.style.setProperty("--accent", accent);
+        document.documentElement.style.setProperty("--accent-soft", "rgba(99,102,241,0.18)");
+        document.body.style.background = theme==="light"
+          ? "radial-gradient(circle at top, #ffffff 0,"+bg+" 60%)"
+          : "radial-gradient(circle at top, #020617 0,"+bg+" 70%)";
+      }
+
+      function showInfo(msg){
+        const b=document.getElementById("infoModalBackdrop");
+        const tnode=document.getElementById("infoModalText");
+        if (tnode) tnode.textContent=msg;
+        if (b) b.classList.add("active");
+      }
+      function closeInfo(){
+        const b=document.getElementById("infoModalBackdrop");
+        if (b) b.classList.remove("active");
+      }
+
+      function askConfirm(msg, cb){
+        confirmCallback=cb||null;
+        const b=document.getElementById("confirmModalBackdrop");
+        const tnode=document.getElementById("confirmModalText");
+        if (tnode) tnode.textContent=msg;
+        if (b) b.classList.add("active");
+      }
+      function closeConfirm(){
+        const b=document.getElementById("confirmModalBackdrop");
+        if (b) b.classList.remove("active");
+      }
+
+      function renderToday(){
+        const picker=document.getElementById("dayDatePicker");
+        if (picker) picker.value=state.ui.selectedDate;
+        const cont=document.getElementById("todayTasksList");
+        cont.innerHTML="";
+        const tasks=state.tasks
+          .filter(t=>t.date===state.ui.selectedDate)
+          .sort((a,b)=>(a.start||"").localeCompare(b.start||""));
+
+        if (!tasks.length){
+          const p=document.createElement("p");
+          p.style.fontSize="13px";
+          p.style.color="var(--text-soft)";
+          p.textContent=t("noTasksToday");
+          cont.appendChild(p);
+        } else {
+          tasks.forEach(task=>{
+            const row=document.createElement("div");
+            row.className="task-row";
+            if (task.done) row.classList.add("completed");
+
+            const cb=document.createElement("input");
+            cb.type="checkbox"; cb.checked=!!task.done;
+            cb.addEventListener("change",()=>{
+              task.done=cb.checked;
+              saveState();
+              renderAll();
+            });
+
+            const main=document.createElement("div");
+            main.className="task-main";
+            const title=document.createElement("div");
+            title.className="task-title";
+            title.textContent=task.title;
+            const meta=document.createElement("div");
+            meta.className="task-meta";
+            const bits=[];
+            const tr=formatTimeRange(task);
+            if (tr) bits.push(tr);
+            if (task.importance) bits.push(t("fieldImportance")+": "+importanceLabel(task.importance));
+            if (task.group) bits.push(t("fieldGroup")+": "+task.group);
+            meta.textContent=bits.join(" • ");
+            main.appendChild(title); main.appendChild(meta);
+            if (task.description){
+              const d=document.createElement("div");
+              d.className="task-desc";
+              d.textContent=task.description;
+              main.appendChild(d);
+            }
+
+            const controls=document.createElement("div");
+            controls.className="task-controls";
+
+            const more=document.createElement("button");
+            more.className="more-btn";
+            more.textContent="⋯";
+            more.addEventListener("click",()=>openEditModal(isScheduled(task)?"day":"inbox", task));
+
+            const del=document.createElement("button");
+            del.className="delete-btn";
+            del.textContent="🗑";
+            del.addEventListener("click",()=>{
+              askConfirm(t("confirmDeleteTask"),()=>{
+                state.tasks=state.tasks.filter(tk=>tk.id!==task.id);
+                saveState();
+                renderAll();
+              });
+            });
+
+            controls.appendChild(more);
+            controls.appendChild(del);
+
+            row.appendChild(cb);
+            row.appendChild(main);
+            row.appendChild(controls);
+            cont.appendChild(row);
+          });
+        }
+      }
+
+      function renderDayChart(){
+        if (typeof Chart==="undefined") return;
+        const canvas=document.getElementById("dayChart");
+        const dateIso=state.ui.selectedDate;
+        const tasks=state.tasks.filter(t=>t.date===dateIso);
+        const total=tasks.length;
+        const done=tasks.filter(t=>t.done).length;
+        const accentColor = state.ui.colors.accent || "#6366f1";
+
+        if (dayChart){
+          dayChart.destroy();
+          dayChart=null;
+        }
+        if (!total){
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          return;
+        }
+
+        const percentDone = Math.round(done/total*100);
+
+        dayChart=new Chart(canvas,{
+          type:"doughnut",
+          data:{
+            labels:["Completed","Remaining"],
+            datasets:[{
+              data:[done,total-done],
+              backgroundColor:[accentColor,"rgba(148,163,184,0.4)"],
+              borderWidth:0,
+              hoverOffset:4
+            }]
+          },
+          options:{
+            animation:{
+              animateRotate:true,
+              animateScale:true,
+              duration:900,
+              easing:"easeOutCubic"
+            },
+            cutout:"70%",
+            plugins:{
+              legend:{ display:false },
+              tooltip:{ enabled:false },
+              centerText:{ text: percentDone + "%" }
+            }
+          },
+          plugins:[centerTextPlugin]
+        });
+
+        renderGroupRings();
+      }
+
+      function renderGroupRings(){
+        if (typeof Chart==="undefined") return;
+        const cont=document.getElementById("groupRingsContainer");
+        cont.innerHTML="";
+        const dateIso=state.ui.selectedDate;
+        const tasks=state.tasks.filter(t=>t.date===dateIso && t.group);
+        if (!tasks.length) return;
+
+        const stats={};
+        tasks.forEach(tk=>{
+          const g=tk.group||"default";
+          if (!stats[g]) stats[g]={total:0,done:0};
+          stats[g].total++;
+          if (tk.done) stats[g].done++;
+        });
+
+        Object.keys(stats).forEach(name=>{
+          const s=stats[name];
+          const pct=s.total?Math.round(s.done/s.total*100):0;
+          const wrapper=document.createElement("div");
+          wrapper.className="group-ring";
+          const canvas=document.createElement("canvas");
+          wrapper.appendChild(canvas);
+          const center=document.createElement("div");
+          center.className="group-ring-center";
+          center.textContent=pct+"%";
+          wrapper.appendChild(center);
+          const label=document.createElement("div");
+          label.className="group-ring-label";
+          label.textContent=name;
+          wrapper.appendChild(label);
+          cont.appendChild(wrapper);
+
+          const color=getGroupColor(name);
+          new Chart(canvas,{
+            type:"doughnut",
+            data:{
+              labels:["Done","Left"],
+              datasets:[{
+                data:[pct,100-pct],
+                backgroundColor:[color,"rgba(148,163,184,0.25)"],
+                borderWidth:0
+              }]
+            },
+            options:{
+              cutout:"70%",
+              animation:{
+                animateRotate:true,
+                animateScale:true,
+                duration:900,
+                easing:"easeOutCubic"
+              },
+              plugins:{
+                legend:{ display:false },
+                tooltip:{ enabled:false }
+              }
+            }
+          });
+        });
+      }
+
+      function renderWeek(){
+        const label=document.getElementById("weekLabel");
+        const start=state.ui.weekStart;
+        const end=addDays(start,6);
+        if (label) label.textContent=formatDateHuman(start)+t("weekRangeSeparator")+formatDateHuman(end);
+
+        const row=document.getElementById("weekDaysRow");
+        row.innerHTML="";
+        const dayNames = state.ui.language==="en"
+          ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
+          : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+        for (let i=0;i<7;i++){
+          const iso=addDays(start,i);
+          const d=new Date(iso);
+          const weekday=d.getDay();
+          const idx=weekday===0?6:weekday-1;
+          const cell=document.createElement("div");
+          cell.className="week-day-label";
+          cell.textContent=dayNames[idx]+" "+d.getDate();
+          row.appendChild(cell);
+        }
+
+        const times=document.getElementById("weekTimes");
+        const grid=document.getElementById("weekGrid");
+        times.innerHTML=""; grid.innerHTML="";
+        const hStart=6, hEnd=24;
+        const totalMinutes=(hEnd-hStart)*60;
+        for (let h=hStart; h<=hEnd; h++){
+          const div=document.createElement("div");
+          const hh=h===24?"00":String(h).padStart(2,"0");
+          div.textContent=hh+":00";
+          times.appendChild(div);
+        }
+
+        for (let dayIndex=0; dayIndex<7; dayIndex++){
+          const col=document.createElement("div");
+          col.className="week-column";
+          const dateIso=addDays(start,dayIndex);
+          const tasks=state.tasks.filter(t=>t.date===dateIso && (t.start||t.end));
+          tasks.forEach(task=>{
+            let s=timeToMinutes(task.start);
+            let e=timeToMinutes(task.end);
+            if (s==null && e==null) return;
+            if (s==null) s=e;
+            if (e==null) e=s+30;
+            if (e<s) e=s+30;
+            let startMin=(s-hStart*60);
+            let endMin=(e-hStart*60);
+            startMin=Math.max(0,startMin);
+            endMin=Math.min(totalMinutes,endMin);
+            if (endMin<=startMin) endMin=startMin+30;
+
+            const topPct=startMin/totalMinutes*100;
+            const heightPct=(endMin-startMin)/totalMinutes*100;
+            const block=document.createElement("div");
+            block.className="week-task-block"+(task.done?" completed":"");
+            block.style.top=topPct+"%";
+            block.style.height=heightPct+"%";
+            const color=getGroupColor(task.group);
+            block.style.background=color;
+            const title=document.createElement("div");
+            title.className="week-task-title";
+            title.textContent=task.title;
+            block.appendChild(title);
+            block.addEventListener("click",()=>openEditModal("day", task));
+            col.appendChild(block);
+          });
+          grid.appendChild(col);
+        }
+
+        renderWeekChart();
+      }
+
+      function renderWeekChart(){
+        if (typeof Chart==="undefined") return;
+        const canvas=document.getElementById("weekChart");
+        const start=state.ui.weekStart;
+        const labels=[];
+        const values=[];
+        const dayNames = state.ui.language==="en"
+          ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
+          : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+        let any=false;
+        for (let i=0;i<7;i++){
+          const iso=addDays(start,i);
+          const dayTasks=state.tasks.filter(t=>t.date===iso);
+          const total=dayTasks.length;
+          const done=dayTasks.filter(t=>t.done).length;
+          const pct=total?Math.round(done/total*100):0;
+          labels.push(dayNames[i]);
+          values.push(pct);
+          if (total>0) any=true;
+        }
+        if (weekChart) weekChart.destroy();
+        if (!any) return;
+        weekChart=new Chart(canvas,{
+          type:"bar",
+          data:{
+            labels,
+            datasets:[{
+              data:values,
+              backgroundColor:values.map(v=>v>=80?"rgba(74,222,128,0.8)":v>=50?"rgba(250,204,21,0.8)":"rgba(248,113,113,0.8)"),
+              borderRadius:6
+            }]
+          },
+          options:{
+            responsive:true,
+            maintainAspectRatio:false,
+            plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:ctx=>ctx.parsed.y+"%" } } },
+            scales:{
+              x:{ grid:{ display:false } },
+              y:{ min:0, max:100, ticks:{ stepSize:25 } }
+            }
+          }
+        });
+      }
+
+      function renderInbox(){
+        const cont=document.getElementById("inboxList");
+        cont.innerHTML="";
+        const search = (state.ui.inboxSearch || "").trim().toLowerCase();
+        let list=state.tasks.filter(t=>!isScheduled(t));
+        if (search){
+          list=list.filter(t=>{
+            const title=(t.title||"").toLowerCase();
+            const group=(t.group||"").toLowerCase();
+            return title.includes(search) || group.includes(search);
+          });
+        }
+        if (!list.length){
+          const p=document.createElement("p");
+          p.style.fontSize="13px";
+          p.style.color="var(--text-soft)";
+          p.textContent=t("noInboxTasks");
+          cont.appendChild(p);
+          return;
+        }
+        const mode = state.ui.inboxSortMode || "deadlineAsc";
+        list=list.slice().sort((a,b)=>{
+          const da=a.deadline||"";
+          const db=b.deadline||"";
+          if (mode==="deadlineAsc"){
+            if (da && db) return da.localeCompare(db);
+            if (da && !db) return -1;
+            if (!da && db) return 1;
+          } else {
+            if (da && db) return db.localeCompare(da);
+            if (da && !db) return 1;
+            if (!da && db) return -1;
+          }
+          return (a.title||"").localeCompare(b.title||"");
+        });
+
+        list.forEach(task=>{
+          const row=document.createElement("div");
+          row.className="task-row unscheduled";
+          if (task.done) row.classList.add("completed");
+
+          const cb=document.createElement("input");
+          cb.type="checkbox"; cb.checked=!!task.done;
+          cb.addEventListener("change",()=>{
+            task.done=cb.checked;
+            saveState();
+            renderAll();
+          });
+
+          const main=document.createElement("div");
+          main.className="task-main";
+          const title=document.createElement("div");
+          title.className="task-title";
+          title.textContent=task.title;
+          const meta=document.createElement("div");
+          meta.className="task-meta";
+          const bits=[];
+          if (task.deadline) bits.push(t("fieldDeadline").split(" ")[0]+": "+formatDateHuman(task.deadline));
+          else bits.push(t("inboxNoDeadline"));
+          if (task.group) bits.push(t("fieldGroup")+": "+task.group);
+          meta.textContent=bits.join(" • ");
+          main.appendChild(title); main.appendChild(meta);
+          if (task.description){
+            const d=document.createElement("div");
+            d.className="task-desc";
+            d.textContent=task.description;
+            main.appendChild(d);
+          }
+
+          const controls=document.createElement("div");
+          controls.className="task-controls";
+
+          const more=document.createElement("button");
+          more.className="more-btn";
+          more.textContent="⋯";
+          more.addEventListener("click",()=>openEditModal("inbox", task));
+
+          const toSchedule=document.createElement("button");
+          toSchedule.className="ghost-btn small";
+          toSchedule.textContent=state.ui.language==="en" ? "Schedule" : "В расписание";
+          toSchedule.addEventListener("click",()=>openEditModal("schedule", task));
+
+          const del=document.createElement("button");
+          del.className="delete-btn";
+          del.textContent="🗑";
+          del.addEventListener("click",()=>{
+            askConfirm(t("confirmDeleteTask"),()=>{
+              state.tasks=state.tasks.filter(tk=>tk.id!==task.id);
+              saveState();
+              renderAll();
+            });
+          });
+
+          controls.appendChild(more);
+          controls.appendChild(toSchedule);
+          controls.appendChild(del);
+
+          row.appendChild(cb);
+          row.appendChild(main);
+          row.appendChild(controls);
+          cont.appendChild(row);
+        });
+      }
+
+      function renderPriority(){
+        const cont=document.getElementById("priorityList");
+        cont.innerHTML="";
+        const search = (state.ui.prioritySearch || "").trim().toLowerCase();
+        let list=state.tasks.filter(t=>!t.done); // только невыполненные
+        if (!list.length){
+          const p=document.createElement("p");
+          p.style.fontSize="13px";
+          p.style.color="var(--text-soft)";
+          p.textContent=t("noAnyTasks");
+          cont.appendChild(p);
+          return;
+        }
+        if (search){
+          list=list.filter(t=>{
+            const title=(t.title||"").toLowerCase();
+            const group=(t.group||"").toLowerCase();
+            return title.includes(search) || group.includes(search);
+          });
+        }
+        const sortMode=state.ui.prioritySortMode||"importance";
+        list=list.slice();
+        list.sort((a,b)=>{
+          if (sortMode==="importance"){
+            const ia=a.importance||0, ib=b.importance||0;
+            if (ia!==ib) return ib-ia;
+            return (a.title||"").localeCompare(b.title||"");
+          }
+          if (sortMode==="time"){
+            const da=a.date||"", db=b.date||"";
+            if (da!==db) return da.localeCompare(db);
+            return (a.start||"").localeCompare(b.start||"");
+          }
+          if (sortMode==="duration"){
+            const da=getTaskDurationMinutes(a), db=getTaskDurationMinutes(b);
+            if (da!==db) return db-da;
+            return (a.title||"").localeCompare(b.title||"");
+          }
+          if (sortMode==="title"){
+            return (a.title||"").localeCompare(b.title||"");
+          }
+          if (sortMode==="group"){
+            const ga=a.group||"", gb=b.group||"";
+            if (ga!==gb) return ga.localeCompare(gb);
+            return (a.title||"").localeCompare(b.title||"");
+          }
+          return 0;
+        });
+
+        list.forEach(task=>{
+          const row=document.createElement("div");
+          row.className="task-row"+(isScheduled(task)?"":" unscheduled");
+          if (task.done) row.classList.add("completed");
+
+          const cb=document.createElement("input");
+          cb.type="checkbox"; cb.checked=!!task.done;
+          cb.addEventListener("change",()=>{
+            task.done=cb.checked;
+            saveState();
+            renderAll();
+          });
+
+          const main=document.createElement("div");
+          main.className="task-main";
+          const title=document.createElement("div");
+          title.className="task-title";
+          title.textContent=task.title;
+          const meta=document.createElement("div");
+          meta.className="task-meta";
+          const bits=[];
+          bits.push(isScheduled(task)?formatDateHuman(task.date):t("inboxNoDeadline"));
+          const tr=formatTimeRange(task);
+          if (tr) bits.push(tr);
+          bits.push(t("fieldImportance")+": "+importanceLabel(task.importance||0));
+          if (task.group) bits.push(t("fieldGroup")+": "+task.group);
+          meta.textContent=bits.join(" • ");
+          main.appendChild(title); main.appendChild(meta);
+          if (task.description){
+            const d=document.createElement("div");
+            d.className="task-desc";
+            d.textContent=task.description;
+            main.appendChild(d);
+          }
+
+          const controls=document.createElement("div");
+          controls.className="task-controls";
+
+          const sel=document.createElement("select");
+          sel.className="importance-select";
+          [0,1,2,3,4,5].forEach(v=>{
+            const opt=document.createElement("option");
+            opt.value=v;
+            opt.textContent=v===0?t("listImportancePlaceholder"):importanceLabel(v);
+            if (task.importance===v) opt.selected=true;
+            sel.appendChild(opt);
+          });
+          sel.addEventListener("change",()=>{
+            task.importance=Number(sel.value)||0;
+            saveState();
+            renderAll();
+          });
+
+          const more=document.createElement("button");
+          more.className="more-btn";
+          more.textContent="⋯";
+          more.addEventListener("click",()=>openEditModal(isScheduled(task)?"day":"inbox", task));
+
+          const del=document.createElement("button");
+          del.className="delete-btn";
+          del.textContent="🗑";
+          del.addEventListener("click",()=>{
+            askConfirm(t("confirmDeleteTask"),()=>{
+              state.tasks=state.tasks.filter(tk=>tk.id!==task.id);
+              saveState();
+              renderAll();
+            });
+          });
+
+          controls.appendChild(sel);
+          controls.appendChild(more);
+          controls.appendChild(del);
+
+          row.appendChild(cb);
+          row.appendChild(main);
+          row.appendChild(controls);
+          cont.appendChild(row);
+        });
+      }
+
+      function renderMonth(){
+        const label=document.getElementById("monthLabel");
+        const d=new Date(state.ui.selectedDate);
+        const months = state.ui.language==="en"
+          ? ["January","February","March","April","May","June","July","August","September","October","November","December"]
+          : ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+        if (label) label.textContent=months[d.getMonth()]+" "+d.getFullYear();
+
+        const weekDaysRow=document.getElementById("monthWeekdaysRow");
+        const grid=document.getElementById("monthGrid");
+        if (!weekDaysRow || !grid) return;
+
+        const dayNamesShort = state.ui.language==="en"
+          ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
+          : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+        weekDaysRow.innerHTML="";
+        dayNamesShort.forEach(name=>{
+          const div=document.createElement("div");
+          div.textContent=name;
+          weekDaysRow.appendChild(div);
+        });
+
+        grid.innerHTML="";
+        const year=d.getFullYear();
+        const month=d.getMonth();
+        const firstOfMonth=new Date(year,month,1);
+        const firstWeekday = firstOfMonth.getDay()===0 ? 7 : firstOfMonth.getDay(); // 1-7, Пн=1
+        const offset = firstWeekday-1; // сколько дней до понедельника
+        const startDate=new Date(year,month,1-offset);
+
+        for (let i=0;i<42;i++){
+          const cellDate=new Date(startDate);
+          cellDate.setDate(startDate.getDate()+i);
+          const iso=cellDate.toISOString().slice(0,10);
+          const cell=document.createElement("div");
+          cell.className="month-day";
+          if (cellDate.getMonth()!==month) cell.classList.add("month-day-outside");
+
+          const inner=document.createElement("div");
+          inner.className="month-day-inner";
+          inner.textContent=cellDate.getDate();
+
+          const dayTasks=state.tasks.filter(t=>t.date===iso);
+          let statusClass="month-day-none";
+          if (dayTasks.length>0){
+            const total=dayTasks.length;
+            const done=dayTasks.filter(t=>t.done).length;
+            if (done===0) statusClass="month-day-notstarted";
+            else if (done===total) statusClass="month-day-done";
+            else statusClass="month-day-inprogress";
+          }
+          cell.classList.add(statusClass);
+
+          if (iso===state.ui.selectedDate){
+            cell.classList.add("month-day-selected");
+          }
+
+          inner.addEventListener("click",()=>{
+            state.ui.selectedDate=iso;
+            state.ui.weekStart=getWeekStart(iso);
+            saveState();
+            renderAll();
+          });
+
+          cell.appendChild(inner);
+          grid.appendChild(cell);
+        }
+      }
+
+      function renderAll(){
+        if (currentScreen==="day"){
+          renderToday();
+          renderDayChart();
+        } else if (currentScreen==="week"){
+          renderWeek();
+        } else if (currentScreen==="inbox"){
+          renderInbox();
+        } else if (currentScreen==="month"){
+          renderMonth();
+        } else if (currentScreen==="priority"){
+          renderPriority();
+        }
+      }
+
+      function openEditModal(mode, task){
+        editContext.mode=mode;
+        editContext.taskId=task?task.id:null;
+        const isInbox=mode==="inbox";
+        const isSchedule=mode==="schedule" || mode==="day";
+
+        const title=document.getElementById("editModalTitle");
+        if (title){
+          if (isInbox) title.textContent=task?t("editInboxTask"):t("newInboxTask");
+          else title.textContent=task?t("editTask"):t("newTask");
+        }
+
+        const titleInput=document.getElementById("taskTitleInput");
+        const descInput=document.getElementById("taskDescInput");
+        const deadlineInput=document.getElementById("taskDeadlineInput");
+        const dateInput=document.getElementById("taskDateInput");
+        const startInput=document.getElementById("taskStartInput");
+        const endInput=document.getElementById("taskEndInput");
+        const durInput=document.getElementById("taskDurationInput");
+        const groupInput=document.getElementById("taskGroupInput");
+        const impInput=document.getElementById("taskImportanceInput");
+
+        const deadlineField=document.getElementById("deadlineField");
+        const dateField=document.getElementById("dateField");
+        const timeFields=document.getElementById("timeFields");
+        const importanceField=document.getElementById("importanceField");
+
+        if (task){
+          titleInput.value=task.title||"";
+          descInput.value=task.description||"";
+          if (deadlineInput) deadlineInput.value=task.deadline||"";
+          dateInput.value=task.date || state.ui.selectedDate || todayISO();
+          startInput.value=task.start||"";
+          endInput.value=task.end||"";
+          if (durInput) durInput.value=getTaskDurationMinutes(task)||"";
+          groupInput.value=task.group||"";
+          impInput.value=String(task.importance||0);
+        } else {
+          titleInput.value="";
+          descInput.value="";
+          if (deadlineInput) deadlineInput.value="";
+          dateInput.value=state.ui.selectedDate||todayISO();
+          startInput.value="";
+          endInput.value="";
+          if (durInput) durInput.value="";
+          groupInput.value="";
+          impInput.value="0";
+        }
+
+        if (isInbox){
+          if (deadlineField) deadlineField.style.display="block";
+          if (dateField) dateField.style.display="none";
+          if (timeFields) timeFields.style.display="none";
+          if (importanceField) importanceField.style.display="none";
+        } else {
+          if (deadlineField) deadlineField.style.display="none";
+          if (dateField) dateField.style.display="block";
+          if (timeFields) timeFields.style.display="block";
+          if (importanceField) importanceField.style.display="block";
+        }
+
+        document.getElementById("editModalBackdrop").classList.add("active");
+      }
+
+      function closeEditModal(){
+        document.getElementById("editModalBackdrop").classList.remove("active");
+      }
+
+      function saveTaskFromModal(){
+        const title=document.getElementById("taskTitleInput").value.trim();
+        if (!title){
+          showInfo(t("msgEnterTitle"));
+          return;
+        }
+        const desc=document.getElementById("taskDescInput").value.trim();
+        const deadlineEl=document.getElementById("taskDeadlineInput");
+        const deadline=deadlineEl?deadlineEl.value:"";
+        const date=document.getElementById("taskDateInput").value;
+        const start=document.getElementById("taskStartInput").value;
+        const end=document.getElementById("taskEndInput").value;
+        const durEl=document.getElementById("taskDurationInput");
+        const duration=durEl && durEl.value?Number(durEl.value):0;
+        const group=document.getElementById("taskGroupInput").value.trim();
+        const importance=Number(document.getElementById("taskImportanceInput").value)||0;
+
+        const isInbox=editContext.mode==="inbox";
+        const isSchedule=editContext.mode==="schedule" || editContext.mode==="day";
+
+        let dateValue=isInbox?"":(date || state.ui.selectedDate || todayISO());
+
+        if (isSchedule){
+          const selfId=editContext.taskId;
+          const intervals=computeBusyIntervals(dateValue,selfId);
+          const ns=timeToMinutes(start);
+          const ne=timeToMinutes(end);
+          if (ns!=null && ne!=null){
+            const a1=Math.min(ns,ne), a2=Math.max(ns,ne);
+            const conflict=intervals.some(([s,e])=>!(a2<=s || e<=a1));
+            if (conflict){
+              showInfo(t("msgTimeConflict"));
+              return;
+            }
+          }
+        }
+
+        if (editContext.taskId){
+          const tsk=state.tasks.find(x=>x.id===editContext.taskId);
+          if (!tsk) return;
+          tsk.title=title;
+          tsk.description=desc;
+          tsk.group=group;
+          if (isInbox){
+            tsk.deadline=deadline||"";
+            tsk.date="";
+            tsk.start="";
+            tsk.end="";
+            tsk.importance=tsk.importance||0;
+          } else {
+            tsk.deadline="";
+            tsk.date=dateValue;
+            tsk.start=start;
+            tsk.end=end;
+            tsk.importance=importance;
+          }
+        } else {
+          state.tasks.push({
+            id:uuid(),
+            title,
+            description:desc,
+            deadline: isInbox ? (deadline||"") : "",
+            date: isInbox ? "" : dateValue,
+            start: isInbox ? "" : start,
+            end: isInbox ? "" : end,
+            importance: isInbox ? 0 : importance,
+            group,
+            done:false
+          });
+        }
+
+        saveState();
+        closeEditModal();
+        renderAll();
+      }
+
+      function openMenu(){
+        document.getElementById("menuModalBackdrop").classList.add("active");
+        const langSel=document.getElementById("languageSelect");
+        if (langSel) langSel.value=state.ui.language||"ru";
+        const bg=document.getElementById("colorBgInput");
+        const acc=document.getElementById("colorAccentInput");
+        if (bg) bg.value=state.ui.colors.bg||"#e5ecf5";
+        if (acc) acc.value=state.ui.colors.accent||"#6366f1";
+      }
+      function closeMenu(){
+        document.getElementById("menuModalBackdrop").classList.remove("active");
+      }
+
+      function renderInstructionPage(){
+        const pages = (translations[state.ui.language] || translations["ru"]).instructionPages;
+        const total = pages.length;
+        if (currentInstructionPage<0) currentInstructionPage=0;
+        if (currentInstructionPage>=total) currentInstructionPage=total-1;
+        const cont = document.getElementById("instructionPages");
+        cont.innerHTML = pages[currentInstructionPage];
+        const ind = document.getElementById("instructionPageIndicator");
+        ind.textContent = (currentInstructionPage+1)+"/"+total;
+        document.getElementById("instructionPrevBtn").disabled = currentInstructionPage===0;
+        document.getElementById("instructionNextBtn").disabled = currentInstructionPage===total-1;
+      }
+
+      function openInstruction(){
+        currentInstructionPage = 0;
+        renderInstructionPage();
+        document.getElementById("instructionModalBackdrop").classList.add("active");
+      }
+      function closeInstruction(){
+        document.getElementById("instructionModalBackdrop").classList.remove("active");
+      }
+
+      function openTimePicker(){
+        const dateInput=document.getElementById("taskDateInput");
+        let dateIso=dateInput.value || state.ui.selectedDate || todayISO();
+        const durEl=document.getElementById("taskDurationInput");
+        let dur=durEl && durEl.value?Number(durEl.value):60;
+        if (!dur || dur<=0) dur=60;
+        const slots=findFreeSlots(dateIso,dur,editContext.taskId);
+        const list=document.getElementById("timePickerList");
+        list.innerHTML="";
+        if (!slots.length){
+          const p=document.createElement("p");
+          p.style.fontSize="13px";
+          p.style.color="var(--text-soft)";
+          p.textContent=t("freeTimeNoSlots");
+          list.appendChild(p);
+        }else{
+          slots.slice(0,80).forEach(([s,e])=>{
+            const btn=document.createElement("button");
+            btn.className="ghost-btn small";
+            btn.style.display="block";
+            btn.style.width="100%";
+            btn.style.textAlign="left";
+            const st=minutesToTime(s);
+            const en=minutesToTime(e);
+            btn.textContent=st+" – "+en;
+            btn.addEventListener("click",()=>{
+              document.getElementById("taskStartInput").value=st;
+              document.getElementById("taskEndInput").value=en;
+              closeTimePicker();
+            });
+            list.appendChild(btn);
+          });
+        }
+        document.getElementById("timePickerModalBackdrop").classList.add("active");
+      }
+      function closeTimePicker(){
+        document.getElementById("timePickerModalBackdrop").classList.remove("active");
+      }
+
+      function showScreen(name){
+        currentScreen=name;
+        screens.forEach(s=>{
+          const sec=document.getElementById("screen-"+s);
+          if (sec) sec.classList.toggle("active", s===name);
+          const btn=document.querySelector('.nav-btn[data-screen="'+s+'"]');
+          if (btn) btn.classList.toggle("active", s===name);
+        });
+        renderAll();
+      }
+      function changeScreenByOffset(offset){
+        const index = screens.indexOf(currentScreen);
+        if (index === -1) return;
+        const nextIndex = index + offset;
+        if (nextIndex < 0 || nextIndex >= screens.length) return;
+        showScreen(screens[nextIndex]);
+      }
+
+
+      function applyLanguageStatic(){
+        document.title = t("appTitle");
+        document.getElementById("appTitle").textContent = t("appTitle");
+
+        document.getElementById("navDay").textContent = t("navDay");
+        document.getElementById("navWeek").textContent = t("navWeek");
+        document.getElementById("navInbox").textContent = t("navInbox");
+        document.getElementById("navMonth").textContent = t("navMonth");
+        document.getElementById("navPriority").textContent = t("navPriority");
+
+        document.getElementById("dayTitle").textContent = t("dayTitle");
+        document.getElementById("weekTitle").textContent = t("weekTitle");
+        document.getElementById("inboxTitle").textContent = t("inboxTitle");
+        document.getElementById("monthTitle").textContent = t("monthTitle");
+        document.getElementById("priorityTitle").textContent = t("priorityTitle");
+
+        document.getElementById("dayProgressLabel").textContent = t("dayProgress");
+        document.getElementById("dayGroupsLabel").textContent = t("dayGroups");
+        document.getElementById("weekProgressLabel").textContent = t("weekProgress");
+        document.getElementById("monthInfoText").textContent = t("monthInfo");
+
+        document.getElementById("addTaskTodayBtn").textContent = t("addTaskToday");
+        document.getElementById("addInboxTaskBtn").textContent = t("addInboxTask");
+
+        const sortSelect = document.getElementById("prioritySortSelect");
+        sortSelect.options[0].textContent = t("sortImportance");
+        sortSelect.options[1].textContent = t("sortTime");
+        sortSelect.options[2].textContent = t("sortDuration");
+        sortSelect.options[3].textContent = t("sortTitle");
+        sortSelect.options[4].textContent = t("sortGroup");
+
+        const inboxSortSelect = document.getElementById("inboxSortSelect");
+        inboxSortSelect.options[0].textContent = t("inboxSortAsc");
+        inboxSortSelect.options[1].textContent = t("inboxSortDesc");
+
+        const searchPlaceholder = t("searchPlaceholder");
+        document.getElementById("inboxSearchInput").placeholder = searchPlaceholder;
+        document.getElementById("prioritySearchInput").placeholder = searchPlaceholder;
+
+        document.getElementById("menuTitle").textContent = t("menuTitle");
+        document.getElementById("menuThemeLabel").textContent = t("menuThemeLabel");
+        document.getElementById("btnThemeLight").textContent = t("menuThemeLight");
+        document.getElementById("btnThemeDark").textContent = t("menuThemeDark");
+        document.getElementById("menuColorsLabel").textContent = t("menuColorsLabel");
+        document.getElementById("menuBgLabel").textContent = t("menuBgLabel");
+        document.getElementById("menuAccentLabel").textContent = t("menuAccentLabel");
+        document.getElementById("menuLangLabel").textContent = t("menuLangLabel");
+        document.getElementById("menuInstructionBtn").textContent = t("menuInstructionBtn");
+        document.getElementById("menuCloseBtn").textContent = t("menuCloseBtn");
+        document.getElementById("langOptionRu").textContent = t("langRu");
+        document.getElementById("langOptionEn").textContent = t("langEn");
+
+        document.querySelectorAll("[data-i18n]").forEach(el=>{
+          const key = el.getAttribute("data-i18n");
+          el.textContent = t(key);
+        });
+
+        const durInput=document.getElementById("taskDurationInput");
+        durInput.placeholder = t("durationPlaceholder");
+        document.getElementById("chooseFreeTimeBtn").textContent = t("chooseFreeTime");
+
+        document.getElementById("cancelEditBtn").textContent = t("btnCancel");
+        document.getElementById("saveTaskBtn").textContent = t("btnSave");
+
+        document.getElementById("infoModalTitle").textContent = t("infoTitle");
+        document.getElementById("infoModalOkBtn").textContent = t("infoOk");
+
+        document.getElementById("confirmModalTitle").textContent = t("confirmTitle");
+        document.getElementById("confirmCancelBtn").textContent = t("confirmCancel");
+        document.getElementById("confirmOkBtn").textContent = t("confirmYes");
+
+        document.getElementById("timePickerTitle").textContent = t("freeTimeTitle");
+        document.getElementById("timePickerText").textContent = t("freeTimeText");
+        document.getElementById("timePickerCloseBtn").textContent = t("freeTimeCancel");
+
+        document.getElementById("instructionTitle").textContent = t("instructionTitle");
+        document.getElementById("instructionCloseBtn").textContent = t("instructionClose");
+
+        // легенда месяца
+        document.getElementById("legendNoneText").textContent = t("monthLegendNone");
+        document.getElementById("legendNotStartedText").textContent = t("monthLegendNotStarted");
+        document.getElementById("legendInProgressText").textContent = t("monthLegendInProgress");
+        document.getElementById("legendDoneText").textContent = t("monthLegendDone");
+      }
+
+      document.addEventListener("DOMContentLoaded",()=>{
+        loadState();
+        applyTheme();
+        applyLanguageStatic();
+
+        document.getElementById("dayDatePicker").addEventListener("change",e=>{
+          state.ui.selectedDate=e.target.value || todayISO();
+          state.ui.weekStart=getWeekStart(state.ui.selectedDate);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById("addTaskTodayBtn").addEventListener("click",()=>openEditModal("day"));
+        document.getElementById("addInboxTaskBtn").addEventListener("click",()=>openEditModal("inbox"));
+
+        document.getElementById("prevWeekBtn").addEventListener("click",()=>{
+          state.ui.weekStart=addDays(state.ui.weekStart,-7);
+          saveState(); renderWeek();
+        });
+        document.getElementById("nextWeekBtn").addEventListener("click",()=>{
+          state.ui.weekStart=addDays(state.ui.weekStart,7);
+          saveState(); renderWeek();
+        });
+
+        document.getElementById("prevMonthBtn").addEventListener("click",()=>{
+          const d=new Date(state.ui.selectedDate);
+          d.setMonth(d.getMonth()-1);
+          state.ui.selectedDate=d.toISOString().slice(0,10);
+          state.ui.weekStart=getWeekStart(state.ui.selectedDate);
+          saveState();
+          renderMonth(); renderWeek(); renderToday(); renderDayChart();
+        });
+        document.getElementById("nextMonthBtn").addEventListener("click",()=>{
+          const d=new Date(state.ui.selectedDate);
+          d.setMonth(d.getMonth()+1);
+          state.ui.selectedDate=d.toISOString().slice(0,10);
+          state.ui.weekStart=getWeekStart(state.ui.selectedDate);
+          saveState();
+          renderMonth(); renderWeek(); renderToday(); renderDayChart();
+        });
+
+        document.getElementById("cancelEditBtn").addEventListener("click",closeEditModal);
+        document.getElementById("saveTaskBtn").addEventListener("click",saveTaskFromModal);
+        document.getElementById("editModalBackdrop").addEventListener("click",e=>{
+          if (e.target.id==="editModalBackdrop") closeEditModal();
+        });
+
+        document.getElementById("menuBtn").addEventListener("click",openMenu);
+        document.getElementById("menuCloseBtn").addEventListener("click",closeMenu);
+        document.getElementById("menuInstructionBtn").addEventListener("click",openInstruction);
+        document.getElementById("instructionCloseBtn").addEventListener("click",closeInstruction);
+        document.getElementById("instructionPrevBtn").addEventListener("click",()=>{
+          currentInstructionPage--; renderInstructionPage();
+        });
+        document.getElementById("instructionNextBtn").addEventListener("click",()=>{
+          currentInstructionPage++; renderInstructionPage();
+        });
+
+        document.getElementById("infoModalOkBtn").addEventListener("click",closeInfo);
+        document.getElementById("confirmCancelBtn").addEventListener("click",closeConfirm);
+        document.getElementById("confirmOkBtn").addEventListener("click",()=>{
+          if (confirmCallback){
+            const cb=confirmCallback;
+            confirmCallback=null;
+            cb();
+          }
+          closeConfirm();
+        });
+
+        document.getElementById("timePickerCloseBtn").addEventListener("click",closeTimePicker);
+        document.getElementById("chooseFreeTimeBtn").addEventListener("click",openTimePicker);
+
+        document.getElementById("menuModalBackdrop").addEventListener("click",e=>{
+          if (e.target.id==="menuModalBackdrop") closeMenu();
+        });
+        document.getElementById("instructionModalBackdrop").addEventListener("click",e=>{
+          if (e.target.id==="instructionModalBackdrop") closeInstruction();
+        });
+        document.getElementById("infoModalBackdrop").addEventListener("click",e=>{
+          if (e.target.id==="infoModalBackdrop") closeInfo();
+        });
+        document.getElementById("confirmModalBackdrop").addEventListener("click",e=>{
+          if (e.target.id==="confirmModalBackdrop") closeConfirm();
+        });
+        document.getElementById("timePickerModalBackdrop").addEventListener("click",e=>{
+          if (e.target.id==="timePickerModalBackdrop") closeTimePicker();
+        });
+
+        document.querySelectorAll(".nav-btn").forEach(btn=>{
+          btn.addEventListener("click",()=>showScreen(btn.dataset.screen));
+        });
+        // --- Navigation additions (swipe + keyboard) ---
+        const screensContainer = document.querySelector(".screens-container");
+        let touchStartX = null;
+        let touchStartY = null;
+        const SWIPE_THRESHOLD = 50;
+        const SWIPE_MAX_VERTICAL = 80;
+
+        if (screensContainer) {
+          screensContainer.addEventListener("touchstart", (e) => {
+            if (e.touches.length !== 1) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          });
+
+          screensContainer.addEventListener("touchend", (e) => {
+            if (touchStartX === null || touchStartY === null) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+            if (Math.abs(dx) > SWIPE_THRESHOLD && dy < SWIPE_MAX_VERTICAL) {
+              if (dx < 0) changeScreenByOffset(1);
+              else changeScreenByOffset(-1);
+            }
+            touchStartX = null;
+            touchStartY = null;
+          });
+        }
+
+        document.addEventListener("keydown", (e) => {
+          const target = e.target;
+          if (target && ["INPUT","TEXTAREA","SELECT"].includes(target.tagName)) return;
+          if (e.key === "ArrowLeft") changeScreenByOffset(-1);
+          else if (e.key === "ArrowRight") changeScreenByOffset(1);
+        });
+
+        const prioritySelect=document.getElementById("prioritySortSelect");
+        prioritySelect.value=state.ui.prioritySortMode||"importance";
+        prioritySelect.addEventListener("change",()=>{
+          state.ui.prioritySortMode=prioritySelect.value;
+          saveState();
+          renderPriority();
+        });
+
+        const inboxSortSelect=document.getElementById("inboxSortSelect");
+        inboxSortSelect.value = state.ui.inboxSortMode || "deadlineAsc";
+        inboxSortSelect.addEventListener("change",()=>{
+          state.ui.inboxSortMode = inboxSortSelect.value;
+          saveState();
+          renderInbox();
+        });
+
+        const inboxSearchInput=document.getElementById("inboxSearchInput");
+        inboxSearchInput.value = state.ui.inboxSearch || "";
+        inboxSearchInput.addEventListener("input",()=>{
+          state.ui.inboxSearch = inboxSearchInput.value;
+          saveState();
+          renderInbox();
+        });
+
+        const prioritySearchInput=document.getElementById("prioritySearchInput");
+        prioritySearchInput.value = state.ui.prioritySearch || "";
+        prioritySearchInput.addEventListener("input",()=>{
+          state.ui.prioritySearch = prioritySearchInput.value;
+          saveState();
+          renderPriority();
+        });
+
+        document.querySelectorAll("[data-theme-btn]").forEach(btn=>{
+          btn.addEventListener("click",()=>{
+            state.ui.theme=btn.getAttribute("data-theme-btn");
+            saveState();
+            applyTheme();
+          });
+        });
+
+        document.getElementById("colorBgInput").addEventListener("input",e=>{
+          state.ui.colors.bg=e.target.value;
+          saveState();
+          applyTheme();
+        });
+        document.getElementById("colorAccentInput").addEventListener("input",e=>{
+          state.ui.colors.accent=e.target.value;
+          saveState();
+          applyTheme();
+          renderDayChart();
+        });
+
+        const langSel=document.getElementById("languageSelect");
+        langSel.value=state.ui.language||"ru";
+        langSel.addEventListener("change",()=>{
+          state.ui.language=langSel.value;
+          saveState();
+          applyLanguageStatic();
+          renderAll();
+        });
+
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
